@@ -1,0 +1,8 @@
+target/
+*.log
+*.class
+.idea/
+*.iml
+
+# macOS
+.DS_Store
