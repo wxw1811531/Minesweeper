@@ -10,7 +10,7 @@ public class MinesweeperFrame extends JFrame {
     private JLabel timerLabel;
     private JLabel minesLabel;
     private Timer gameTimer;
-    private int seconds = 0;
+    int seconds = 0;
 
     public MinesweeperFrame() {
         setTitle("扫雷");
