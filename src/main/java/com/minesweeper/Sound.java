@@ -5,7 +5,12 @@ import java.io.IOException;
 import java.io.InputStream;
 
 public class Sound {
+    private static boolean enabled = true;
+
+    public static void setEnabled(boolean v) { enabled = v; }
+
     public static void playSound(String resourceName) {
+        if (!enabled) return;
         try (InputStream is = Sound.class.getResourceAsStream("/sounds/" + resourceName)) {
             if (is == null) return; // 没有音频资源则静默
             AudioInputStream ais = AudioSystem.getAudioInputStream(new java.io.BufferedInputStream(is));

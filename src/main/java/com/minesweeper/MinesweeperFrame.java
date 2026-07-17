@@ -4,6 +4,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.List;
 
 public class MinesweeperFrame extends JFrame {
     private BoardPanel boardPanel;
@@ -11,11 +12,34 @@ public class MinesweeperFrame extends JFrame {
     private JLabel minesLabel;
     private Timer gameTimer;
     int seconds = 0;
+    private boolean soundEnabled = true;
+    private String currentUser = "玩家";
 
     public MinesweeperFrame() {
         setTitle("扫雷");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
+
+        // 菜单
+        JMenuBar menuBar = new JMenuBar();
+        JMenu menuGame = new JMenu("游戏");
+        JMenuItem loginItem = new JMenuItem("登录");
+        JMenuItem leaderboardItem = new JMenuItem("排行榜");
+        JMenuItem exitItem = new JMenuItem("退出");
+        menuGame.add(loginItem);
+        menuGame.add(leaderboardItem);
+        menuGame.addSeparator();
+        menuGame.add(exitItem);
+
+        JMenu menuSettings = new JMenu("设置");
+        JCheckBoxMenuItem soundItem = new JCheckBoxMenuItem("启用音效", true);
+        JMenuItem customDifficulty = new JMenuItem("自定义难度...");
+        menuSettings.add(soundItem);
+        menuSettings.add(customDifficulty);
+
+        menuBar.add(menuGame);
+        menuBar.add(menuSettings);
+        setJMenuBar(menuBar);
 
         JPanel top = new JPanel();
         top.setLayout(new FlowLayout(FlowLayout.LEFT));
@@ -66,8 +90,51 @@ public class MinesweeperFrame extends JFrame {
 
         updateMinesLabel(boardPanel.getMines() - boardPanel.getFlagCount());
 
+        // 菜单动作
+        soundItem.addActionListener(ev -> {
+            soundEnabled = soundItem.isSelected();
+            Sound.setEnabled(soundEnabled);
+        });
+        loginItem.addActionListener(ev -> doLogin());
+        leaderboardItem.addActionListener(ev -> showLeaderboard());
+        customDifficulty.addActionListener(ev -> showCustomDifficulty());
+        exitItem.addActionListener(ev -> System.exit(0));
+
         pack();
         setLocationRelativeTo(null);
+
+        // 首次登录
+        SwingUtilities.invokeLater(this::doLogin);
+    }
+
+    private void showCustomDifficulty() {
+        CustomDifficultyDialog dlg = new CustomDifficultyDialog(this);
+        dlg.setVisible(true);
+        if (dlg.isConfirmed()) {
+            boardPanel.resetBoard(dlg.getRows(), dlg.getCols(), dlg.getMines());
+            resetTimer();
+            pack();
+        }
+    }
+
+    private void doLogin() {
+        LoginDialog dlg = new LoginDialog(this, currentUser);
+        dlg.setVisible(true);
+        if (dlg.isConfirmed()) {
+            currentUser = dlg.getUserName();
+        }
+    }
+
+    private void showLeaderboard() {
+        java.util.List<Leaderboard.Entry> list = Leaderboard.load();
+        StringBuilder sb = new StringBuilder();
+        int i=1;
+        for (Leaderboard.Entry e: list) {
+            sb.append(i++).append(". ").append(e.user).append("  ").append(e.difficulty).append("  ").append(e.timeSeconds).append("s\n");
+            if (i>20) break;
+        }
+        if (sb.length()==0) sb.append("暂无排行\n");
+        JOptionPane.showMessageDialog(this, sb.toString(), "排行榜（按时间升序）", JOptionPane.INFORMATION_MESSAGE);
     }
 
     public void startTimer() {
@@ -82,17 +149,22 @@ public class MinesweeperFrame extends JFrame {
 
     private void onGameOver() {
         gameTimer.stop();
-        Sound.playSound("boom.wav");
+        if (soundEnabled) Sound.playSound("boom.wav");
         JOptionPane.showMessageDialog(this, "踩到地雷，游戏结束！", "失败", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void onWin(int usedSeconds) {
         gameTimer.stop();
-        Sound.playSound("win.wav");
+        if (soundEnabled) Sound.playSound("win.wav");
+        // 保存成绩
+        String diff = boardPanel.getRows()+"x"+boardPanel.getCols()+" "+boardPanel.getMines()+"雷";
+        Leaderboard.add(currentUser, diff, usedSeconds);
         JOptionPane.showMessageDialog(this, "恭喜，你胜利了！用时：" + usedSeconds + "s", "胜利", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void updateMinesLabel(int remaining) {
         minesLabel.setText("剩余雷数：" + remaining);
     }
+
+    public String getCurrentUser() { return currentUser; }
 }
